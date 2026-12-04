@@ -1651,6 +1651,147 @@ def _send_password_setup_link(lawyer):
 # ─── LAWYER DASHBOARD ────────────────────────────────────────────────────────
 # ═══════════════════════════════════════════════════════════════════════════
 
+
+# ── Suggested questions helper — surfaces real Wanjiku demand to lawyers ──────
+def _get_suggested_questions(lawyer):
+    """
+    Return 3–5 generalised question suggestions for the lawyer's answer panel.
+
+    Uses ONLY aggregate counts (category + county) from the Query database —
+    never exposes any user's story or personal data.
+
+    Returns a list of dicts:
+      { 'question': str, 'count': int, 'category': str }
+    """
+    from cases.models import Query, Law
+    from django.db.models import Count
+    from datetime import timedelta
+
+    # Map lawyer specialties → Law categories that contain those questions
+    spec_to_cats = {
+        'employment':  ['employment'],
+        'criminal':    ['criminal_procedure'],
+        'land':        ['land', 'landlord_tenant'],
+        'family':      ['family', 'children'],
+        'consumer':    ['consumer'],
+        'data':        ['other'],   # Data Protection sits in 'other'
+        'commercial':  ['other'],
+        'other':       ['other'],
+    }
+    # Build the set of relevant law categories for this lawyer
+    relevant_cats = set()
+    for spec in (lawyer.specialties or []):
+        relevant_cats.update(spec_to_cats.get(spec, []))
+
+    if not relevant_cats:
+        relevant_cats = {'employment', 'land', 'criminal_procedure'}  # sensible default
+
+    # Template questions per category — generalised, never from real stories
+    # Count = how many real queries used laws in that category in the last 30 days
+    templates = {
+        'employment': [
+            ("What are my rights if my employer fires me without notice or pay?",
+             "employment"),
+            ("My employer has not paid my salary for 3 months. What can I do?",
+             "employment"),
+            ("Can my employer reduce my salary without telling me?",
+             "employment"),
+        ],
+        'criminal_procedure': [
+            ("The police arrested me without reading my rights. Is that legal?",
+             "criminal_procedure"),
+            ("How long can police hold me without taking me to court?",
+             "criminal_procedure"),
+            ("I was arrested without a warrant. What are my rights?",
+             "criminal_procedure"),
+        ],
+        'land': [
+            ("How do I verify a land title is genuine before buying?",
+             "land"),
+            ("Someone sold me land and disappeared with my deposit. What do I do?",
+             "land"),
+            ("My neighbour has encroached on my land. How do I stop them?",
+             "land"),
+        ],
+        'landlord_tenant': [
+            ("My landlord locked me out of my house without notice. Is that legal?",
+             "landlord_tenant"),
+            ("Can my landlord raise my rent without warning?",
+             "landlord_tenant"),
+            ("My landlord is refusing to return my deposit. What can I do?",
+             "landlord_tenant"),
+        ],
+        'family': [
+            ("My spouse is hiding our shared property during divorce. What can I do?",
+             "family"),
+            ("How is matrimonial property divided when a marriage ends?",
+             "family"),
+            ("My husband is refusing to pay child support. What are my options?",
+             "family"),
+        ],
+        'children': [
+            ("How do I apply for custody of my children after separation?",
+             "children"),
+            ("My ex-partner is refusing me access to my child. What can I do?",
+             "children"),
+        ],
+        'consumer': [
+            ("I bought a faulty product and the shop refuses to refund me. What are my rights?",
+             "consumer"),
+            ("A company overcharged me and won't fix it. Can I take them to court?",
+             "consumer"),
+        ],
+        'other': [
+            ("My personal data was shared without my consent. What can I do?",
+             "other"),
+            ("A company listed me on CRB without notifying me. Is that legal?",
+             "other"),
+        ],
+    }
+
+    # Count how many queries in this lawyer's county+category in the last 30 days
+    since = timezone.now() - timedelta(days=30)
+    county = lawyer.county
+
+    # Get counts per category for queries in this lawyer's county
+    cat_counts = {}
+    for cat in relevant_cats:
+        base_qs = Query.objects.filter(
+            created_at__gte=since,
+            laws_used__category=cat,
+        ).distinct()
+
+        # Try county first, fall back to all Kenya if no data
+        n = base_qs.filter(county__iexact=county).count() if county else 0
+        if n == 0:
+            n = base_qs.count()
+
+        cat_counts[cat] = n
+
+    # Build suggestions: pick the template question for each relevant category,
+    # ordered by how many real queries match that category (most popular first)
+    suggestions = []
+    seen_cats = set()
+    for cat, count in sorted(cat_counts.items(), key=lambda x: -x[1]):
+        if cat in seen_cats:
+            continue
+        if cat not in templates:
+            continue
+        # Pick the first template question for this category
+        # (the most representative one)
+        q_text, q_cat = templates[cat][0]
+        suggestions.append({
+            'question': q_text,
+            'count':    count,
+            'category': cat,
+        })
+        seen_cats.add(cat)
+        if len(suggestions) >= 4:
+            break
+
+    return suggestions
+
+
 @_lawyer_login_required
 def lawyer_dashboard(request, lawyer=None):
     """
@@ -1791,6 +1932,9 @@ def lawyer_dashboard(request, lawyer=None):
         lawyer=lawyer, approved=False
     ).order_by('-created_at')[:3]
 
+    # ── Suggested questions from real Wanjiku data ────────────────────────────
+    suggested_questions = _get_suggested_questions(lawyer)
+
     # Build password setup link (show if no password set yet)
     import base64
     setup_token = base64.urlsafe_b64encode(lawyer.email.encode()).decode()
@@ -1811,6 +1955,7 @@ def lawyer_dashboard(request, lawyer=None):
         'counties':        COUNTIES,
         'public_answers_approved': public_answers_approved,
         'public_answers_pending':  public_answers_pending,
+        'suggested_questions':     suggested_questions,
     }, lang)
 
 

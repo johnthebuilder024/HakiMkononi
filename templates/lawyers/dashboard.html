@@ -491,14 +491,50 @@
 
             <!-- Post answer form (hidden by default) -->
             <div class="edit-panel" id="answerPanel">
+
+              {% if suggested_questions %}
+              <!-- Suggested questions from real Wanjiku data -->
+              <div class="mb-3 p-3 rounded" style="background:#f8fffe;border:1.5px solid #b6d9e6;">
+                <div class="fw-semibold mb-2" style="font-size:.82rem;color:var(--haki-dark);">
+                  💡 {% if lang == 'en' %}People in your area are asking about:{% else %}Watu katika eneo lako wanauliza kuhusu:{% endif %}
+                </div>
+                {% for sq in suggested_questions %}
+                <div class="d-flex align-items-start gap-2 mb-2 pb-2 {% if not forloop.last %}border-bottom{% endif %}"
+                     style="border-color:#e8f5f5!important;">
+                  <div style="flex:1;">
+                    <div style="font-size:.82rem;color:#333;line-height:1.5;">{{ sq.question }}</div>
+                    {% if sq.count > 0 %}
+                    <div style="font-size:.72rem;color:#aaa;margin-top:.15rem;">
+                      {% if lang == 'en' %}
+                        {{ sq.count }} {% if sq.count == 1 %}person asked{% else %}people asked{% endif %} about this recently
+                      {% else %}
+                        Watu {{ sq.count }} wameulizia hivi karibuni
+                      {% endif %}
+                    </div>
+                    {% endif %}
+                  </div>
+                  <button type="button"
+                          onclick="prefillQuestion('{{ sq.question|escapejs }}')"
+                          class="btn btn-sm flex-shrink-0"
+                          style="font-size:.72rem;background:var(--haki-green);color:#fff;border:none;white-space:nowrap;padding:.25em .65em;">
+                    {% if lang == 'en' %}Answer →{% else %}Jibu →{% endif %}
+                  </button>
+                </div>
+                {% endfor %}
+                <div style="font-size:.7rem;color:#bbb;margin-top:.3rem;">
+                  {% if lang == 'en' %}Based on questions from HakiMkononi users — no personal details shared.{% else %}Kulingana na maswali ya watumiaji wa HakiMkononi — hakuna maelezo ya kibinafsi yanayoshirikiwa.{% endif %}
+                </div>
+              </div>
+              {% endif %}
+
               <form method="POST" novalidate>
                 {% csrf_token %}
                 <input type="hidden" name="action" value="post_public_answer">
                 <div class="mb-2">
                   <label class="form-label small fw-semibold mb-1">
-                    {% if lang == 'en' %}Question{% else %}Swali{% endif %}
+                    {% if lang == 'en' %}Question{% else %}Swali {% endif %}
                   </label>
-                  <textarea name="pa_question" class="form-control form-control-sm" rows="2" maxlength="500"
+                  <textarea name="pa_question" id="paQuestion" class="form-control form-control-sm" rows="2" maxlength="500"
                             placeholder="{% if lang == 'en' %}e.g. My employer fired me without notice. What are my rights?{% else %}mfano: Mwajiri wangu alinifukuza bila notisi. Haki zangu ni gani?{% endif %}"></textarea>
                 </div>
                 <div class="mb-3">
@@ -531,6 +567,15 @@
 </section>
 
 <script>
+function prefillQuestion(text) {
+  var ta = document.getElementById('paQuestion');
+  if (ta) {
+    ta.value = text;
+    ta.dispatchEvent(new Event('input'));
+    ta.focus();
+    ta.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
 function toggleEditPanel() {
   var panel = document.getElementById('editPanel');
   var btn   = document.getElementById('editBtn');
