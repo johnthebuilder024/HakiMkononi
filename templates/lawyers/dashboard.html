@@ -1,32 +1,113 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}Dashboard: {{ lawyer.full_name }} | HakiMkononi{% endblock %}
+{% block title %}Dashboard | HakiMkononi{% endblock %}
 
 {% block navbar_extra %}
-{# Dashboard page — no need for a "My Dashboard" link since we're already here #}
+{# Already on dashboard — no nav link needed #}
+{% endblock %}
+
+{% block extra_head %}
+<style>
+/* ── Dashboard layout ────────────────────────────────────────────────── */
+.dash-stat {
+  background:#fff; border-radius:12px;
+  box-shadow:0 2px 10px rgba(0,0,0,.06);
+  padding:1.1rem 1rem; text-align:center;
+}
+.dash-stat .ds-num  { font-size:1.9rem; font-weight:800; line-height:1.1; }
+.dash-stat .ds-label{ font-size:.75rem; color:#888; text-transform:uppercase;
+                       letter-spacing:.04em; margin-top:.2rem; }
+.dash-card {
+  background:#fff; border-radius:12px;
+  box-shadow:0 2px 10px rgba(0,0,0,.06);
+  overflow:hidden;
+}
+.dash-card .dc-header {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:.8rem 1.1rem; border-bottom:1px solid #f3f3f3;
+  font-size:.88rem; font-weight:700; color:var(--haki-dark);
+}
+.dash-card .dc-body { padding:1rem 1.1rem; }
+
+/* ── Profile summary card ────────────────────────────────────────────── */
+.profile-summary {
+  display:flex; gap:1rem; align-items:flex-start; flex-wrap:wrap;
+}
+.ps-avatar {
+  width:64px; height:64px; border-radius:50%; flex-shrink:0;
+  object-fit:cover; border:2.5px solid var(--haki-light);
+}
+.ps-avatar-placeholder {
+  width:64px; height:64px; border-radius:50%; flex-shrink:0;
+  background:var(--haki-green); color:#fff;
+  display:flex; align-items:center; justify-content:center;
+  font-size:1.6rem; font-weight:800; border:2.5px solid var(--haki-light);
+}
+.ps-info { flex:1; min-width:0; }
+.ps-name { font-size:1.05rem; font-weight:800; color:var(--haki-dark); }
+.ps-meta { font-size:.82rem; color:#666; margin:.2rem 0; }
+.ps-bio  { font-size:.84rem; color:#444; line-height:1.6; margin-top:.4rem; }
+.ps-bio.empty { color:#bbb; font-style:italic; }
+.spec-pill {
+  display:inline-block; background:var(--haki-light); color:var(--haki-dark);
+  padding:.12em .55em; border-radius:20px; font-size:.7rem; font-weight:700;
+  margin:.1rem .1rem 0 0;
+}
+
+/* ── Collapsible edit panel ──────────────────────────────────────────── */
+.edit-panel {
+  display:none; padding-top:1rem;
+  border-top:1px solid #f3f3f3; margin-top:1rem;
+}
+.edit-panel.open { display:block; }
+.btn-edit {
+  background:var(--haki-light); color:var(--haki-green);
+  border:1.5px solid #b6d9c3; border-radius:8px;
+  font-size:.8rem; font-weight:700; padding:.35em .9em;
+  cursor:pointer; transition:background .15s;
+}
+.btn-edit:hover { background:#d4edd9; }
+.btn-edit.active { background:var(--haki-green); color:#fff; border-color:var(--haki-green); }
+
+/* ── Lead rows ───────────────────────────────────────────────────────── */
+.lead-row {
+  display:flex; gap:.75rem; align-items:flex-start;
+  padding:.6rem 0; border-bottom:1px solid #f5f5f5; font-size:.84rem;
+}
+.lead-row:last-child { border-bottom:none; }
+.lead-date { color:#aaa; font-size:.75rem; white-space:nowrap; flex-shrink:0; }
+.lead-story { flex:1; color:#333; }
+
+/* ── Answer item ─────────────────────────────────────────────────────── */
+.answer-item {
+  border:1px solid #eee; border-radius:8px; padding:.65rem .85rem;
+  font-size:.82rem; margin-bottom:.5rem;
+}
+</style>
 {% endblock %}
 
 {% block content %}
+
+<!-- ── Page header ────────────────────────────────────────────────────── -->
 <section class="py-3" style="background:linear-gradient(135deg,var(--haki-green),var(--haki-dark));">
   <div class="container text-white d-flex align-items-center justify-content-between flex-wrap gap-2 py-1">
     <div>
-      <h1 class="h5 fw-bold mb-0">⚖️ {{ lawyer.full_name }}</h1>
+      <div class="fw-bold" style="font-size:1.05rem;">⚖️ {{ lawyer.full_name }}</div>
       <small style="color:rgba(255,255,255,.75);">
         📍 {{ lawyer.county }}
         {% if lawyer.years_experience %}&nbsp;·&nbsp; {{ lawyer.years_experience }} yr{{ lawyer.years_experience|pluralize }} exp{% endif %}
-        {% if lawyer.kyc_status == 'verified' %}
-          &nbsp;·&nbsp; <span style="color:#86efac;">✅ Verified</span>
-        {% endif %}
+        {% if lawyer.kyc_status == 'verified' %}&nbsp;·&nbsp; <span style="color:#86efac;">✅ Verified</span>{% endif %}
       </small>
     </div>
-    <div class="d-flex gap-2 align-items-center flex-wrap">
+    <div class="d-flex gap-2">
       <a href="{% url 'lawyer_profile' lawyer.pk %}" target="_blank"
          class="btn btn-sm"
          style="background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3);font-size:.78rem;">
-        👁️ {% if lang == 'en' %}My Profile{% else %}Wasifu Wangu{% endif %}
+        👁️ {% if lang == 'en' %}View Profile{% else %}Wasifu Wangu{% endif %}
       </a>
-      <a href="{% url 'lawyer_logout' %}" class="btn btn-sm"
+      <a href="{% url 'lawyer_logout' %}"
+         class="btn btn-sm"
          style="background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3);font-size:.78rem;">
         {% if lang == 'en' %}Log Out{% else %}Toka{% endif %}
       </a>
@@ -37,444 +118,454 @@
 <section class="py-4">
   <div class="container">
 
+    <!-- Success message -->
     {% if save_msg %}
-    <div class="alert alert-success py-2 mb-3" style="font-size:.88rem;">{{ save_msg }}</div>
-    {% endif %}
-
-    {% if lawyer.kyc_status == 'verified' and all_leads == 0 %}
-    <div class="alert d-flex gap-3 align-items-start mb-4"
-         style="background:#f0f8ff;border:1.5px solid #b6d9e6;border-radius:10px;">
-      <span style="font-size:1.5rem;line-height:1;">💡</span>
-      <div style="font-size:.85rem;">
-        <strong>{% if lang == 'en' %}Welcome! Here's how to get your first client lead:{% else %}Karibu! Hivi ndivyo unavyoweza kupata mteja wako wa kwanza:{% endif %}</strong>
-        <ol class="mb-0 mt-1 ps-3" style="line-height:1.9;">
-          <li>{% if lang == 'en' %}<strong>Add a bio</strong> — clients trust lawyers who explain their background{% else %}<strong>Ongeza maelezo</strong> — wateja wanaamini mawakili wanaojielezea{% endif %}</li>
-          <li>{% if lang == 'en' %}<strong>Upload a professional photo</strong> — profiles with photos get more clicks{% else %}<strong>Pakia picha ya kitaalamu</strong> — wasifu wenye picha hupata mibonyezo zaidi{% endif %}</li>
-          <li>{% if lang == 'en' %}<strong>Post a public answer</strong> — shows expertise to anyone who visits your profile{% else %}<strong>Tuma jibu la umma</strong> — inaonyesha ujuzi kwa kila anayetembelea wasifu wako{% endif %}</li>
-          <li>{% if lang == 'en' %}<a href="{% url 'lawyer_profile' lawyer.pk %}" target="_blank">View your profile</a> and share the link with your clients{% else %}<a href="{% url 'lawyer_profile' lawyer.pk %}" target="_blank">Tazama wasifu wako</a> na ushiriki kiungo na wateja wako{% endif %}</li>
-        </ol>
-      </div>
+    <div class="alert py-2 mb-3 {% if '❌' in save_msg %}alert-danger{% else %}alert-success{% endif %}" style="font-size:.88rem;">
+      {{ save_msg }}
     </div>
     {% endif %}
 
+    <!-- KYC status banner (only when not verified) -->
     {% if lawyer.kyc_status != 'verified' %}
     <div class="alert d-flex gap-3 align-items-start mb-4"
          style="background:#fff8e1;border:1.5px solid #f0c040;border-radius:10px;">
-      <span style="font-size:1.6rem;line-height:1;">
-        {% if lawyer.kyc_status == 'rejected' %}❌
-        {% elif lawyer.kyc_status == 'suspended' %}⚠️
-        {% else %}⏳{% endif %}
+      <span style="font-size:1.5rem;line-height:1;">
+        {% if lawyer.kyc_status == 'rejected' %}❌{% elif lawyer.kyc_status == 'suspended' %}⚠️{% else %}⏳{% endif %}
       </span>
-      <div>
+      <div style="font-size:.86rem;">
         {% if lawyer.kyc_status == 'pending' or lawyer.kyc_status == 'level1_pass' %}
-          <strong>{% if lang == 'en' %}Documents required{% else %}Hati zinahitajika{% endif %}</strong><br>
-          <small>
-            {% if lang == 'en' %}
-              Your application is waiting for document upload. Upload your Practicing Certificate, National ID, Selfie with ID, and KRA PIN to proceed.
-            {% else %}
-              Ombi lako linasubiri kupakia hati. Pakia Cheti cha Kufanya Kazi, Kitambulisho cha Taifa, Picha yako na Kitambulisho, na PIN ya KRA.
-            {% endif %}
-            <a href="/lawyers/documents/{{ lawyer.pk }}/" class="fw-semibold">
-              {% if lang == 'en' %}Upload documents →{% else %}Pakia hati →{% endif %}
-            </a>
-          </small>
+          <strong>{% if lang == 'en' %}Documents required{% else %}Hati zinahitajika{% endif %}</strong>
+          — <a href="/lawyers/documents/{{ lawyer.pk }}/" class="fw-semibold">{% if lang == 'en' %}Upload now →{% else %}Pakia sasa →{% endif %}</a>
         {% elif lawyer.kyc_status == 'docs_submitted' %}
-          <strong>{% if lang == 'en' %}Under review — please wait{% else %}Inakaguliwa — tafadhali subiri{% endif %}</strong><br>
-          <small>
-            {% if lang == 'en' %}
-              Your documents have been submitted and are being reviewed by our team. You will be able to appear to clients once verified. This usually takes 24–48 hours.
-            {% else %}
-              Hati zako zimewasilishwa na zinakaguliwa na timu yetu. Utaonekana kwa wateja baada ya kuthibitishwa. Hii kawaida inachukua masaa 24–48.
-            {% endif %}
-          </small>
+          <strong>{% if lang == 'en' %}Under review{% else %}Inakaguliwa{% endif %}</strong>
+          — {% if lang == 'en' %}Our team is checking your documents. Usually 24–48 hours.{% else %}Timu yetu inakagua hati zako. Kawaida masaa 24–48.{% endif %}
         {% elif lawyer.kyc_status == 'rejected' %}
-          <strong>{% if lang == 'en' %}Application rejected{% else %}Ombi limekataliwa{% endif %}</strong><br>
-          <small>
-            {% if lawyer.kyc_rejection_reason %}
-              <em>{{ lawyer.kyc_rejection_reason }}</em><br>
-            {% endif %}
-            {% if lang == 'en' %}
-              You can <a href="/lawyers/register/" class="fw-semibold">submit a new application</a> once you have addressed the reason above.
-            {% else %}
-              Unaweza <a href="/lawyers/register/" class="fw-semibold">kutuma ombi jipya</a> ukisha kushughulikia sababu hapo juu.
-            {% endif %}
-          </small>
+          <strong>{% if lang == 'en' %}Application rejected{% else %}Ombi limekataliwa{% endif %}</strong>
+          {% if lawyer.kyc_rejection_reason %}: <em>{{ lawyer.kyc_rejection_reason }}</em>{% endif %}
+          — <a href="/lawyers/register/" class="fw-semibold">{% if lang == 'en' %}Apply again →{% else %}Omba tena →{% endif %}</a>
         {% elif lawyer.kyc_status == 'suspended' %}
-          <strong>{% if lang == 'en' %}Account suspended{% else %}Akaunti imesimamishwa{% endif %}</strong><br>
-          <small>
-            {% if lang == 'en' %}
-              Your account has been suspended. Contact us at admin@hakimkononi.co.ke for more information.
-            {% else %}
-              Akaunti yako imesimamishwa. Wasiliana nasi kwa admin@hakimkononi.co.ke kwa maelezo zaidi.
-            {% endif %}
-          </small>
+          <strong>{% if lang == 'en' %}Account suspended{% else %}Akaunti imesimamishwa{% endif %}</strong>
+          — <a href="mailto:admin@hakimkononi.co.ke">admin@hakimkononi.co.ke</a>
         {% endif %}
       </div>
     </div>
     {% endif %}
 
+    <!-- Set password nudge -->
     {% if not has_password %}
-    <div class="alert alert-warning d-flex gap-2 align-items-start mb-3">
-      <span style="font-size:1.2rem;">🔐</span>
-      <div>
-        <strong>{% if lang == 'en' %}Set your password{% else %}Weka nenosiri yako{% endif %}</strong><br>
-        <small>
-          {% if lang == 'en' %}
-            You logged in via a setup link. Set a permanent password to log in directly next time.
-          {% else %}
-            Uliingia kupitia kiungo cha usanidi. Weka nenosiri ya kudumu ili uingie moja kwa moja wakati ujao.
-          {% endif %}
-          <a href="{% url 'lawyer_set_password' %}?token={{ setup_token }}">
-            {% if lang == 'en' %}Set password →{% else %}Weka nenosiri →{% endif %}
+    <div class="alert alert-warning d-flex gap-2 align-items-center mb-3" style="font-size:.85rem;">
+      🔐 <span>{% if lang == 'en' %}You haven't set a password yet.{% else %}Bado hujaweka nenosiri.{% endif %}
+      <a href="{% url 'lawyer_set_password' %}?token={{ setup_token }}" class="fw-semibold">
+        {% if lang == 'en' %}Set it now →{% else %}Weka sasa →{% endif %}
+      </a></span>
+    </div>
+    {% endif %}
+
+    <!-- Welcome tip (new lawyers with zero leads) -->
+    {% if lawyer.kyc_status == 'verified' and all_leads == 0 %}
+    <div class="alert d-flex gap-3 align-items-start mb-4"
+         style="background:#f0f8ff;border:1.5px solid #b6d9e6;border-radius:10px;">
+      <span style="font-size:1.3rem;line-height:1.1;">💡</span>
+      <div style="font-size:.85rem;">
+        <strong>{% if lang == 'en' %}3 quick steps to get your first client:{% else %}Hatua 3 za kupata mteja wako wa kwanza:{% endif %}</strong>
+        <div class="d-flex flex-wrap gap-2 mt-2">
+          <button class="btn-edit" onclick="openEditPanel()">
+            {% if lang == 'en' %}1. Add photo & bio{% else %}1. Pakia picha na maelezo{% endif %}
+          </button>
+          <button class="btn-edit" onclick="openAnswerPanel()">
+            {% if lang == 'en' %}2. Post a public answer{% else %}2. Tuma jibu la umma{% endif %}
+          </button>
+          <a href="{% url 'lawyer_profile' lawyer.pk %}" target="_blank" class="btn-edit" style="text-decoration:none;">
+            {% if lang == 'en' %}3. Share your profile →{% else %}3. Shiriki wasifu wako →{% endif %}
           </a>
-        </small>
+        </div>
       </div>
     </div>
     {% endif %}
 
+    <!-- ── Stats row ─────────────────────────────────────────────────── -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3">
+        <div class="dash-stat">
+          <div class="ds-num" style="color:var(--haki-green);">{{ all_leads }}</div>
+          <div class="ds-label">{% if lang == 'en' %}Total Leads{% else %}Jumla ya Wateja{% endif %}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="dash-stat">
+          <div class="ds-num" style="color:#0077b6;">{{ leads_30d }}</div>
+          <div class="ds-label">{% if lang == 'en' %}Last 30 days{% else %}Siku 30{% endif %}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="dash-stat">
+          <div class="ds-num" style="color:#e07c00;">{{ leads_7d }}</div>
+          <div class="ds-label">{% if lang == 'en' %}Last 7 days{% else %}Siku 7{% endif %}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="dash-stat">
+          <div class="ds-num" style="font-size:1.5rem;">{% if lawyer.kyc_status == 'verified' %}✅{% else %}⏳{% endif %}</div>
+          <div class="ds-label" style="color:{% if lawyer.kyc_status == 'verified' %}var(--haki-green){% else %}#e07c00{% endif %};">
+            {% if lawyer.kyc_status == 'verified' %}{% if lang == 'en' %}Profile Live{% else %}Uko Hai{% endif %}
+            {% elif lawyer.kyc_status == 'docs_submitted' %}{% if lang == 'en' %}Under Review{% else %}Inakaguliwa{% endif %}
+            {% else %}{% if lang == 'en' %}Pending{% else %}Inasubiri{% endif %}{% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Main content: profile + leads ─────────────────────────────── -->
     <div class="row g-4">
 
-      <!-- ── Stats ── -->
-      <div class="col-12">
-        <div class="row g-3">
-          <div class="col-6 col-md-3">
-            <div class="card card-haki text-center p-3">
-              <div class="h2 fw-bold mb-0" style="color:var(--haki-green);">{{ all_leads }}</div>
-              <small class="text-muted">{% if lang == 'en' %}Total Leads{% else %}Jumla ya Wateja{% endif %}</small>
-            </div>
-          </div>
-          <div class="col-6 col-md-3">
-            <div class="card card-haki text-center p-3">
-              <div class="h2 fw-bold mb-0" style="color:#0077b6;">{{ leads_30d }}</div>
-              <small class="text-muted">{% if lang == 'en' %}Last 30 days{% else %}Siku 30 zilizopita{% endif %}</small>
-            </div>
-          </div>
-          <div class="col-6 col-md-3">
-            <div class="card card-haki text-center p-3">
-              <div class="h2 fw-bold mb-0" style="color:#e07c00;">{{ leads_7d }}</div>
-              <small class="text-muted">{% if lang == 'en' %}Last 7 days{% else %}Siku 7 zilizopita{% endif %}</small>
-            </div>
-          </div>
-          <div class="col-6 col-md-3">
-            <div class="card card-haki text-center p-3">
-              <div class="fw-bold mb-0" style="font-size:1.5rem;line-height:1.2;">
-                {% if lawyer.kyc_status == 'verified' %}
-                  <span style="color:var(--haki-green);">✅</span>
-                {% else %}
-                  <span style="color:#e07c00;">⏳</span>
-                {% endif %}
-              </div>
-              <small class="fw-semibold mt-1 d-block" style="color:{% if lawyer.kyc_status == 'verified' %}var(--haki-green){% else %}#e07c00{% endif %};">
-                {% if lawyer.kyc_status == 'verified' %}
-                  {% if lang == 'en' %}Profile Live{% else %}Wasifu Uko Hai{% endif %}
-                {% elif lawyer.kyc_status == 'docs_submitted' %}
-                  {% if lang == 'en' %}Under Review{% else %}Inakaguliwa{% endif %}
-                {% else %}
-                  {% if lang == 'en' %}Pending{% else %}Inasubiri{% endif %}
-                {% endif %}
-              </small>
-            </div>
-          </div>
-        </div>
-      </div>
+      <!-- LEFT: Profile summary + edit panel -->
+      <div class="col-12 col-lg-5">
 
-      <!-- ── Lead status breakdown + top counties ── -->
-      <div class="col-12">
-        <div class="row g-3">
-          <div class="col-12 col-md-7">
-            <div class="card card-haki h-100 p-3">
-              <small class="text-muted fw-semibold mb-2 d-block">
-                {% if lang == 'en' %}Lead Status{% else %}Hali ya Wateja{% endif %}
-              </small>
-              <div class="d-flex gap-3 flex-wrap">
-                <div class="text-center">
-                  <div class="h5 fw-bold mb-0" style="color:#e07c00;">{{ new_count }}</div>
-                  <small class="text-muted">{% if lang == 'en' %}New{% else %}Mpya{% endif %}</small>
-                </div>
-                <div class="text-center">
-                  <div class="h5 fw-bold mb-0" style="color:var(--haki-green);">{{ contacted_count }}</div>
-                  <small class="text-muted">{% if lang == 'en' %}Contacted{% else %}Wameongea{% endif %}</small>
-                </div>
-                <div class="text-center">
-                  <div class="h5 fw-bold mb-0" style="color:#6c757d;">{{ closed_count }}</div>
-                  <small class="text-muted">{% if lang == 'en' %}Closed{% else %}Imefungwa{% endif %}</small>
-                </div>
-              </div>
-            </div>
+        <!-- Profile summary card -->
+        <div class="dash-card mb-4">
+          <div class="dc-header">
+            <span>{% if lang == 'en' %}My Profile{% else %}Wasifu Wangu{% endif %}</span>
+            <button class="btn-edit" id="editBtn" onclick="toggleEditPanel()">
+              ✏️ {% if lang == 'en' %}Edit{% else %}Hariri{% endif %}
+            </button>
           </div>
-          <div class="col-12 col-md-5">
-            <div class="card card-haki h-100 p-3">
-              <small class="text-muted fw-semibold mb-2 d-block">
-                {% if lang == 'en' %}Top Counties Reaching You{% else %}Kaunti Zinazowasiliana Nawe{% endif %}
-              </small>
-              {% if top_counties %}
-                {% for tc in top_counties %}
-                <div class="d-flex justify-content-between" style="font-size:.84rem;">
-                  <span>{{ tc.county }}</span>
-                  <span class="text-muted">{{ tc.count }}</span>
-                </div>
-                {% endfor %}
+          <div class="dc-body">
+            <div class="profile-summary">
+              <!-- Avatar -->
+              {% if lawyer.profile_photo %}
+                <img src="{{ lawyer.profile_photo.url }}" alt="{{ lawyer.full_name }}"
+                     class="ps-avatar" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+                <div class="ps-avatar-placeholder" style="display:none;">{{ lawyer.full_name|slice:":1" }}</div>
+              {% elif lawyer.profile_photo_url %}
+                <img src="{{ lawyer.profile_photo_url }}" alt="{{ lawyer.full_name }}"
+                     class="ps-avatar" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+                <div class="ps-avatar-placeholder" style="display:none;">{{ lawyer.full_name|slice:":1" }}</div>
               {% else %}
-                <small class="text-muted">
-                  {% if lang == 'en' %}No data yet.{% else %}Hakuna data bado.{% endif %}
-                </small>
+                <div class="ps-avatar-placeholder">{{ lawyer.full_name|slice:":1" }}</div>
               {% endif %}
+              <!-- Info -->
+              <div class="ps-info">
+                <div class="ps-name">{{ lawyer.full_name }}</div>
+                {% if lawyer.firm_name %}<div class="ps-meta">{{ lawyer.firm_name }}</div>{% endif %}
+                <div class="ps-meta">
+                  📍 {{ lawyer.county }}{% if lawyer.county_secondary %}, {{ lawyer.county_secondary }}{% endif %}
+                  {% if lawyer.years_experience %}&nbsp;·&nbsp; {{ lawyer.years_experience }}yr exp{% endif %}
+                </div>
+                <div class="ps-meta">📞 {{ lawyer.display_phone }}
+                  {% if lawyer.telegram_username %}&nbsp;·&nbsp; @{{ lawyer.telegram_username }}{% endif %}
+                </div>
+                <!-- Specialties -->
+                <div class="mt-2">
+                  {% for label in lawyer.specialty_labels %}
+                  <span class="spec-pill">{{ label }}</span>
+                  {% endfor %}
+                </div>
+                <!-- Bio -->
+                {% if lawyer.bio %}
+                <div class="ps-bio mt-2">{{ lawyer.bio }}</div>
+                {% else %}
+                <div class="ps-bio empty mt-2">
+                  {% if lang == 'en' %}No bio yet — click Edit to add one{% else %}Bado hakuna maelezo — bonyeza Hariri{% endif %}
+                </div>
+                {% endif %}
+              </div>
             </div>
+
+            <!-- Edit form (hidden by default, opens on Edit click) -->
+            <div class="edit-panel" id="editPanel">
+              <form method="POST" enctype="multipart/form-data" novalidate>
+                {% csrf_token %}
+                <input type="hidden" name="action" value="update_profile">
+
+                <!-- Photo -->
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold mb-1">
+                    {% if lang == 'en' %}Profile Photo{% else %}Picha ya Wasifu{% endif %}
+                  </label>
+                  <input type="file" name="profile_photo_file" class="form-control form-control-sm"
+                         accept="image/jpeg,image/png,image/webp,image/jpg">
+                  <small class="text-muted">{% if lang == 'en' %}JPG/PNG, max 5MB{% else %}JPG/PNG, hadi 5MB{% endif %}</small>
+                  <input type="url" name="profile_photo_url" class="form-control form-control-sm mt-1"
+                         value="{{ lawyer.profile_photo_url|default:'' }}"
+                         placeholder="{% if lang == 'en' %}or paste photo URL{% else %}au bandika URL ya picha{% endif %}">
+                </div>
+
+                <!-- Bio -->
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold mb-1">
+                    {% if lang == 'en' %}Bio{% else %}Maelezo{% endif %}
+                    <span class="text-muted fw-normal">(max 500)</span>
+                  </label>
+                  <textarea name="bio" class="form-control form-control-sm" rows="3" maxlength="500">{{ lawyer.bio }}</textarea>
+                </div>
+
+                <!-- WhatsApp -->
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold mb-1">WhatsApp</label>
+                  <input type="tel" name="whatsapp" class="form-control form-control-sm"
+                         value="{{ lawyer.whatsapp }}" placeholder="+254712345678">
+                </div>
+
+                <!-- Telegram -->
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold mb-1">Telegram</label>
+                  <div class="input-group input-group-sm">
+                    <span class="input-group-text text-muted">@</span>
+                    <input type="text" name="telegram_username" class="form-control"
+                           value="{{ lawyer.telegram_username }}" placeholder="YourUsername">
+                  </div>
+                </div>
+
+                <!-- Second county -->
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold mb-1">
+                    {% if lang == 'en' %}Second County{% else %}Kaunti ya Pili{% endif %}
+                    <span class="text-muted fw-normal">({% if lang == 'en' %}optional{% else %}si lazima{% endif %})</span>
+                  </label>
+                  <select name="county_secondary" class="form-select form-select-sm">
+                    <option value="">—</option>
+                    {% for c in counties %}
+                    <option value="{{ c }}" {% if lawyer.county_secondary == c %}selected{% endif %}>{{ c }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+
+                <div class="d-flex gap-2">
+                  <button type="submit" class="btn btn-haki btn-sm flex-fill">
+                    {% if lang == 'en' %}Save Changes{% else %}Hifadhi Mabadiliko{% endif %}
+                  </button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" onclick="toggleEditPanel()">
+                    {% if lang == 'en' %}Cancel{% else %}Ghairi{% endif %}
+                  </button>
+                </div>
+              </form>
+
+              <div class="mt-3 pt-2 border-top text-center">
+                <a href="{% url 'lawyer_set_password' %}?token={{ setup_token }}"
+                   style="font-size:.78rem;color:#999;text-decoration:none;">
+                  🔐 {% if lang == 'en' %}Change password{% else %}Badilisha nenosiri{% endif %}
+                </a>
+              </div>
+            </div>
+
           </div>
         </div>
-      </div>
 
-      <!-- ── Recent leads ── -->
-      <div class="col-12 col-lg-6">
-        <div class="card card-haki h-100">
-          <div class="card-header py-3" style="background:var(--haki-light);">
-            <h2 class="h6 fw-bold mb-0" style="color:var(--haki-green);">
-              {% if lang == 'en' %}Recent Client Leads{% else %}Wateja wa Hivi Karibuni{% endif %}
-            </h2>
-          </div>
-          <div class="card-body p-0">
-            {% if recent_leads %}
-            <ul class="list-unstyled mb-0">
-              {% for lead in recent_leads %}
-              <li class="px-3 py-2 border-bottom" style="font-size:.84rem;">
-                <div class="d-flex justify-content-between align-items-start gap-2">
-                  <div>
-                    <span class="text-muted">{{ lead.created_at|date:"d M" }}</span>
-                    &nbsp;
-                    <span>{{ lead.query.story|truncatechars:70 }}</span>
-                    {% if lead.query.county %}
-                      <br><small class="text-muted">📍 {{ lead.query.county }}</small>
-                    {% endif %}
-                  </div>
-                  <form method="POST" class="d-inline">
-                    {% csrf_token %}
-                    <input type="hidden" name="action" value="update_lead_status">
-                    <input type="hidden" name="lead_id" value="{{ lead.pk }}">
-                    <select name="status" class="form-select form-select-sm py-0"
-                            style="font-size:.7rem;width:auto;background:{% if lead.status == 'contacted' %}var(--haki-green){% elif lead.status == 'closed' %}#6c757d{% else %}#ffc107{% endif %};
-                                   color:{% if lead.status == 'new' %}#000{% else %}#fff{% endif %};"
-                            onchange="this.form.submit()">
-                      <option value="new" {% if lead.status == 'new' %}selected{% endif %}>{% if lang == 'en' %}New{% else %}Mpya{% endif %}</option>
-                      <option value="contacted" {% if lead.status == 'contacted' %}selected{% endif %}>{% if lang == 'en' %}Contacted{% else %}Wameongea{% endif %}</option>
-                      <option value="closed" {% if lead.status == 'closed' %}selected{% endif %}>{% if lang == 'en' %}Closed{% else %}Imefungwa{% endif %}</option>
-                    </select>
-                  </form>
-                </div>
-              </li>
+        <!-- Lead status mini-card -->
+        <div class="dash-card">
+          <div class="dc-header">{% if lang == 'en' %}Lead Status{% else %}Hali ya Wateja{% endif %}</div>
+          <div class="dc-body">
+            <div class="d-flex gap-4 flex-wrap">
+              <div class="text-center">
+                <div class="fw-bold" style="font-size:1.3rem;color:#e07c00;">{{ new_count }}</div>
+                <small class="text-muted">{% if lang == 'en' %}New{% else %}Mpya{% endif %}</small>
+              </div>
+              <div class="text-center">
+                <div class="fw-bold" style="font-size:1.3rem;color:var(--haki-green);">{{ contacted_count }}</div>
+                <small class="text-muted">{% if lang == 'en' %}Contacted{% else %}Wameongea{% endif %}</small>
+              </div>
+              <div class="text-center">
+                <div class="fw-bold" style="font-size:1.3rem;color:#6c757d;">{{ closed_count }}</div>
+                <small class="text-muted">{% if lang == 'en' %}Closed{% else %}Imefungwa{% endif %}</small>
+              </div>
+            </div>
+            {% if top_counties %}
+            <div class="mt-3 pt-3 border-top">
+              <small class="text-muted fw-semibold d-block mb-2">{% if lang == 'en' %}Top Counties{% else %}Kaunti Zinazoongoza{% endif %}</small>
+              {% for tc in top_counties %}
+              <div class="d-flex justify-content-between" style="font-size:.82rem;">
+                <span>{{ tc.county }}</span><span class="text-muted">{{ tc.count }}</span>
+              </div>
               {% endfor %}
-            </ul>
-            {% else %}
-            <div class="p-4 text-center">
-              <div style="font-size:2rem;">📲</div>
-              <p class="fw-semibold mt-2 mb-1" style="font-size:.9rem;color:var(--haki-dark);">
-                {% if lang == 'en' %}No leads yet{% else %}Hakuna wateja bado{% endif %}
-              </p>
-              <p class="text-muted mb-3" style="font-size:.82rem;">
-                {% if lang == 'en' %}
-                  Your profile is live. Clients asking questions that match your county
-                  and specialties will see your contact details.
-                {% else %}
-                  Wasifu wako uko wazi. Wateja wanaouliza maswali yanayolingana na
-                  kaunti na utaalamu wako wataona maelezo yako ya mawasiliano.
-                {% endif %}
-              </p>
-              <a href="{% url 'lawyer_profile' lawyer.pk %}" target="_blank"
-                 class="btn btn-sm btn-outline-secondary">
-                {% if lang == 'en' %}See how your profile looks →{% else %}Ona jinsi wasifu wako unavyoonekana →{% endif %}
-              </a>
             </div>
             {% endif %}
           </div>
         </div>
+
       </div>
 
-      <!-- ── Edit profile ── -->
-      <div class="col-12 col-lg-6">
-        <div class="card card-haki">
-          <div class="card-header py-3" style="background:var(--haki-light);">
-            <h2 class="h6 fw-bold mb-0" style="color:var(--haki-green);">
-              {% if lang == 'en' %}Update Profile{% else %}Sasisha Wasifu{% endif %}
-            </h2>
+      <!-- RIGHT: Leads + public answer -->
+      <div class="col-12 col-lg-7">
+
+        <!-- Recent client leads -->
+        <div class="dash-card mb-4">
+          <div class="dc-header">
+            {% if lang == 'en' %}Recent Client Leads{% else %}Wateja wa Hivi Karibuni{% endif %}
           </div>
-          <div class="card-body p-4">
-            <form method="POST" enctype="multipart/form-data" novalidate>
-              {% csrf_token %}
-              <input type="hidden" name="action" value="update_profile">
-
-              <!-- Profile photo — upload directly or paste URL -->
-              <div class="mb-3">
-                <label class="form-label fw-semibold small">
-                  {% if lang == 'en' %}Profile Photo{% else %}Picha ya Wasifu{% endif %}
-                  <span class="text-muted fw-normal">({% if lang == 'en' %}optional{% else %}si lazima{% endif %})</span>
-                </label>
-                <!-- Current photo preview -->
-                {% if lawyer.profile_photo %}
-                <div class="mb-2 d-flex align-items-center gap-2">
-                  <img src="{{ lawyer.profile_photo.url }}" alt="Current photo"
-                       style="width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid var(--haki-light);"
-                       onerror="this.style.display='none'">
-                  <small class="text-muted text-success">✅ {% if lang == 'en' %}Photo uploaded{% else %}Picha imepakiwa{% endif %}</small>
-                </div>
-                {% elif lawyer.profile_photo_url %}
-                <div class="mb-2 d-flex align-items-center gap-2">
-                  <img src="{{ lawyer.profile_photo_url }}" alt="Current photo"
-                       style="width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid var(--haki-light);"
-                       onerror="this.style.display='none'">
-                  <small class="text-muted">{% if lang == 'en' %}Current photo (URL){% else %}Picha ya sasa (URL){% endif %}</small>
-                </div>
-                {% endif %}
-                <!-- Upload a new file -->
-                <div class="mb-2">
-                  <input type="file" name="profile_photo_file" class="form-control form-control-sm"
-                         accept="image/jpeg,image/png,image/webp,image/jpg">
-                  <small class="text-muted">
-                    {% if lang == 'en' %}Upload a photo from your device (JPG/PNG, max 5MB){% else %}Pakia picha kutoka kwa simu yako (JPG/PNG, hadi 5MB){% endif %}
-                  </small>
-                </div>
-                <!-- OR paste URL -->
-                <div class="d-flex align-items-center gap-2 mt-1" style="font-size:.78rem;color:#aaa;">
-                  <span>{% if lang == 'en' %}or paste a photo URL{% else %}au bandika URL ya picha{% endif %}</span>
-                </div>
-                <input type="url" name="profile_photo_url" class="form-control form-control-sm mt-1"
-                       value="{{ lawyer.profile_photo_url|default:'' }}"
-                       placeholder="https://example.com/your-photo.jpg">
+          <div class="dc-body" style="{% if not recent_leads %}padding:0;{% endif %}">
+            {% if recent_leads %}
+            {% for lead in recent_leads %}
+            <div class="lead-row">
+              <div class="lead-date">{{ lead.created_at|date:"d M" }}</div>
+              <div class="lead-story">
+                {{ lead.query.story|truncatechars:80 }}
+                {% if lead.query.county %}<br><small class="text-muted">📍 {{ lead.query.county }}</small>{% endif %}
               </div>
-
-              <div class="mb-3">
-                <label class="form-label fw-semibold small">
-                  {% if lang == 'en' %}Bio{% else %}Maelezo{% endif %}
-                  <span class="text-muted fw-normal">(max 500 chars)</span>
-                </label>
-                <textarea name="bio" class="form-control" rows="3"
-                          maxlength="500">{{ lawyer.bio }}</textarea>
-              </div>
-
-              <div class="mb-3">
-                <label class="form-label fw-semibold small">WhatsApp</label>
-                <input type="tel" name="whatsapp" class="form-control"
-                       value="{{ lawyer.whatsapp }}" placeholder="+254712345678">
-              </div>
-
-              <div class="mb-3">
-                <label class="form-label fw-semibold small">Telegram</label>
-                <div class="input-group">
-                  <span class="input-group-text text-muted">@</span>
-                  <input type="text" name="telegram_username" class="form-control"
-                         value="{{ lawyer.telegram_username }}" placeholder="YourUsername">
-                </div>
-              </div>
-
-              <div class="mb-4">
-                <label class="form-label fw-semibold small">
-                  {% if lang == 'en' %}Second County{% else %}Kaunti ya Pili{% endif %}
-                  <span class="text-muted fw-normal">({% if lang == 'en' %}optional{% else %}si lazima{% endif %})</span>
-                </label>
-                <select name="county_secondary" class="form-select">
-                  <option value="">-- {% if lang == 'en' %}None{% else %}Hakuna{% endif %} --</option>
-                  {% for c in counties %}
-                  <option value="{{ c }}" {% if lawyer.county_secondary == c %}selected{% endif %}>{{ c }}</option>
-                  {% endfor %}
+              <form method="POST" style="flex-shrink:0;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="update_lead_status">
+                <input type="hidden" name="lead_id" value="{{ lead.pk }}">
+                <select name="status" class="form-select form-select-sm py-0"
+                        style="font-size:.7rem;width:auto;
+                               background:{% if lead.status == 'contacted' %}var(--haki-green){% elif lead.status == 'closed' %}#6c757d{% else %}#ffc107{% endif %};
+                               color:{% if lead.status == 'new' %}#000{% else %}#fff{% endif %};"
+                        onchange="this.form.submit()">
+                  <option value="new" {% if lead.status == 'new' %}selected{% endif %}>{% if lang == 'en' %}New{% else %}Mpya{% endif %}</option>
+                  <option value="contacted" {% if lead.status == 'contacted' %}selected{% endif %}>{% if lang == 'en' %}Contacted{% else %}Wameongea{% endif %}</option>
+                  <option value="closed" {% if lead.status == 'closed' %}selected{% endif %}>{% if lang == 'en' %}Closed{% else %}Imefungwa{% endif %}</option>
                 </select>
-              </div>
-
-              <div class="d-grid">
-                <button type="submit" class="btn btn-haki">
-                  {% if lang == 'en' %}Save Changes{% else %}Hifadhi Mabadiliko{% endif %}
-                </button>
-              </div>
-            </form>
-
-            <hr class="mt-3 mb-2">
-            <div class="d-flex gap-2 justify-content-center flex-wrap">
-              <a href="{% url 'lawyer_set_password' %}?token={{ setup_token }}"
-                 class="btn btn-sm btn-outline-secondary">
-                🔐 {% if lang == 'en' %}Change Password{% else %}Badilisha Nenosiri{% endif %}
-              </a>
+              </form>
             </div>
-          </div>
-        </div>
-      </div>
-
-    </div><!-- end .row -->
-
-    <!-- ── Public Answer (reputation building) ── -->
-    <div class="row mt-2">
-      <div class="col-12">
-        <div class="card card-haki">
-          <div class="card-header py-3" style="background:var(--haki-light);">
-            <h2 class="h6 fw-bold mb-0" style="color:var(--haki-green);">
-              💬 {% if lang == 'en' %}Post a Public Answer{% else %}Tuma Jibu la Umma{% endif %}
-            </h2>
-            <small class="text-muted d-block mt-1" style="font-weight:400;">
-              {% if lang == 'en' %}
-                Answer a legal question in plain language. It appears on your profile once approved — builds trust with potential clients.
-              {% else %}
-                Jibu swali la kisheria kwa lugha rahisi. Litaonekana kwenye wasifu wako baada ya kukagua — linajenga imani na wateja wanaowezekana.
-              {% endif %}
-            </small>
-          </div>
-          <div class="card-body p-4">
-            <div class="row g-4">
-              <div class="col-12 col-md-6">
-                <form method="POST" novalidate>
-                  {% csrf_token %}
-                  <input type="hidden" name="action" value="post_public_answer">
-                  <div class="mb-3">
-                    <label class="form-label fw-semibold small">
-                      {% if lang == 'en' %}Question{% else %}Swali{% endif %}
-                    </label>
-                    <textarea name="pa_question" class="form-control" rows="2" maxlength="500"
-                              placeholder="{% if lang == 'en' %}e.g. My employer fired me without notice. What are my rights?{% else %}mfano: Mwajiri wangu alinifukuza bila notisi. Haki zangu ni gani?{% endif %}"></textarea>
-                  </div>
-                  <div class="mb-3">
-                    <label class="form-label fw-semibold small">
-                      {% if lang == 'en' %}Your Answer (plain language, max 800 chars){% else %}Jibu Lako (lugha rahisi, max maneno 800){% endif %}
-                    </label>
-                    <textarea name="pa_answer" class="form-control" rows="4" maxlength="800"
-                              placeholder="{% if lang == 'en' %}Write your answer in plain language Wanjiku can understand...{% else %}Andika jibu lako kwa lugha rahisi ambayo Wanjiku anaweza kuelewa...{% endif %}"></textarea>
-                  </div>
-                  <button type="submit" class="btn btn-haki">
-                    ✉️ {% if lang == 'en' %}Submit for Review{% else %}Tuma kwa Ukaguzi{% endif %}
-                  </button>
-                  <small class="d-block text-muted mt-2">
-                    {% if lang == 'en' %}Our team will review this before it appears on your profile.{% else %}Timu yetu itakagua hili kabla halijatokea kwenye wasifu wako.{% endif %}
-                  </small>
-                </form>
-              </div>
-              <div class="col-12 col-md-6">
-                <small class="text-muted fw-semibold d-block mb-2">
-                  {% if lang == 'en' %}Your Pending Answers{% else %}Majibu Yako Yanayosubiri{% endif %}
-                </small>
-                {% if public_answers_pending %}
-                  {% for pa in public_answers_pending %}
-                  <div class="mb-2 p-2" style="background:#fff8e1;border-radius:6px;font-size:.82rem;">
-                    <strong>Q:</strong> {{ pa.question|truncatechars:80 }}<br>
-                    <span class="badge" style="background:#ffc107;color:#000;">⏳ {% if lang == 'en' %}Pending review{% else %}Inasubiri ukaguzi{% endif %}</span>
-                  </div>
-                  {% endfor %}
+            {% endfor %}
+            {% else %}
+            <div class="text-center py-4">
+              <div style="font-size:2rem;">📲</div>
+              <p class="fw-semibold mt-2 mb-1" style="font-size:.9rem;color:var(--haki-dark);">
+                {% if lang == 'en' %}No leads yet{% else %}Hakuna wateja bado{% endif %}
+              </p>
+              <p class="text-muted mb-0" style="font-size:.82rem;">
+                {% if lang == 'en' %}
+                  Your profile is live. Clients asking about {{ lawyer.specialty_labels|first|default:"your specialties" }}
+                  in {{ lawyer.county }} will see you.
                 {% else %}
-                  <p class="text-muted" style="font-size:.82rem;">
-                    {% if lang == 'en' %}No pending answers.{% else %}Hakuna majibu yanayosubiri.{% endif %}
-                  </p>
+                  Wasifu wako uko wazi. Wateja wanaouliza kuhusu {{ lawyer.specialty_labels|first|default:"utaalamu wako" }}
+                  katika {{ lawyer.county }} watakuona.
                 {% endif %}
-                {% if public_answers_approved %}
-                <small class="text-muted fw-semibold d-block mb-2 mt-3">
-                  {% if lang == 'en' %}Live on Your Profile{% else %}Kwenye Wasifu Wako{% endif %}
-                </small>
-                  {% for pa in public_answers_approved %}
-                  <div class="mb-2 p-2" style="background:#e8f5e9;border-radius:6px;font-size:.82rem;">
-                    <strong>Q:</strong> {{ pa.question|truncatechars:80 }}<br>
-                    <span class="badge" style="background:var(--haki-green);color:#fff;">✅ {% if lang == 'en' %}Live{% else %}Iko hai{% endif %}</span>
-                  </div>
-                  {% endfor %}
-                {% endif %}
-              </div>
+              </p>
             </div>
+            {% endif %}
           </div>
         </div>
+
+        <!-- Public answer card -->
+        <div class="dash-card" id="answerCard">
+          <div class="dc-header">
+            <span>
+              💬 {% if lang == 'en' %}Public Answers{% else %}Majibu ya Umma{% endif %}
+              {% if public_answers_approved %}
+              <span style="background:var(--haki-green);color:#fff;font-size:.65rem;padding:.1em .5em;border-radius:20px;margin-left:.3rem;">
+                {{ public_answers_approved|length }} {% if lang == 'en' %}live{% else %}iko hai{% endif %}
+              </span>
+              {% endif %}
+            </span>
+            <button class="btn-edit" id="answerBtn" onclick="toggleAnswerPanel()">
+              ✏️ {% if lang == 'en' %}Post Answer{% else %}Tuma Jibu{% endif %}
+            </button>
+          </div>
+          <div class="dc-body">
+
+            <!-- Approved answers (always visible) -->
+            {% if public_answers_approved %}
+            <div class="mb-3">
+              {% for pa in public_answers_approved %}
+              <div class="answer-item" style="border-color:#c8e6c9;background:#f9fef9;">
+                <div class="fw-semibold mb-1" style="font-size:.82rem;color:var(--haki-dark);">{{ pa.question|truncatechars:100 }}</div>
+                <div style="font-size:.8rem;color:#555;">{{ pa.answer|truncatechars:150 }}</div>
+                <span style="font-size:.7rem;color:var(--haki-green);font-weight:600;">✅ {% if lang == 'en' %}Live on your profile{% else %}Iko kwenye wasifu wako{% endif %}</span>
+              </div>
+              {% endfor %}
+            </div>
+            {% endif %}
+
+            <!-- Pending answers -->
+            {% if public_answers_pending %}
+            <div class="mb-3">
+              {% for pa in public_answers_pending %}
+              <div class="answer-item" style="border-color:#ffe082;background:#fffdf0;">
+                <div style="font-size:.82rem;color:#666;">{{ pa.question|truncatechars:100 }}</div>
+                <span style="font-size:.7rem;color:#b8860b;font-weight:600;">⏳ {% if lang == 'en' %}Under review{% else %}Inasubiri ukaguzi{% endif %}</span>
+              </div>
+              {% endfor %}
+            </div>
+            {% endif %}
+
+            {% if not public_answers_approved and not public_answers_pending %}
+            <p class="text-muted mb-3" style="font-size:.84rem;">
+              {% if lang == 'en' %}
+                No public answers yet. Posting answers to legal questions shows potential clients you know your area of law.
+              {% else %}
+                Bado hakuna majibu ya umma. Kutuma majibu ya maswali ya kisheria kunaonyesha wateja wanaowezekana ujuzi wako.
+              {% endif %}
+            </p>
+            {% endif %}
+
+            <!-- Post answer form (hidden by default) -->
+            <div class="edit-panel" id="answerPanel">
+              <form method="POST" novalidate>
+                {% csrf_token %}
+                <input type="hidden" name="action" value="post_public_answer">
+                <div class="mb-2">
+                  <label class="form-label small fw-semibold mb-1">
+                    {% if lang == 'en' %}Question{% else %}Swali{% endif %}
+                  </label>
+                  <textarea name="pa_question" class="form-control form-control-sm" rows="2" maxlength="500"
+                            placeholder="{% if lang == 'en' %}e.g. My employer fired me without notice. What are my rights?{% else %}mfano: Mwajiri wangu alinifukuza bila notisi. Haki zangu ni gani?{% endif %}"></textarea>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold mb-1">
+                    {% if lang == 'en' %}Your Answer{% else %}Jibu Lako{% endif %}
+                    <span class="text-muted fw-normal">(max 800)</span>
+                  </label>
+                  <textarea name="pa_answer" class="form-control form-control-sm" rows="4" maxlength="800"
+                            placeholder="{% if lang == 'en' %}Plain language answer Wanjiku can understand...{% else %}Jibu kwa lugha rahisi ambayo Wanjiku anaweza kuelewa...{% endif %}"></textarea>
+                </div>
+                <div class="d-flex gap-2 align-items-center">
+                  <button type="submit" class="btn btn-haki btn-sm">
+                    ✉️ {% if lang == 'en' %}Submit{% else %}Tuma{% endif %}
+                  </button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" onclick="toggleAnswerPanel()">
+                    {% if lang == 'en' %}Cancel{% else %}Ghairi{% endif %}
+                  </button>
+                  <small class="text-muted ms-1">{% if lang == 'en' %}Our team reviews before it goes live.{% else %}Timu yetu itakagua kwanza.{% endif %}</small>
+                </div>
+              </form>
+            </div>
+
+          </div>
+        </div>
+
       </div>
-    </div><!-- end public answer row -->
+    </div><!-- /row -->
 
   </div>
 </section>
+
+<script>
+function toggleEditPanel() {
+  var panel = document.getElementById('editPanel');
+  var btn   = document.getElementById('editBtn');
+  var open  = panel.classList.toggle('open');
+  btn.classList.toggle('active', open);
+  btn.textContent = open
+    ? (document.documentElement.lang === 'sw' ? '✕ Funga' : '✕ Close')
+    : '✏️ ' + (document.documentElement.lang === 'sw' ? 'Hariri' : 'Edit');
+  if(open) panel.scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+function openEditPanel() {
+  var panel = document.getElementById('editPanel');
+  var btn   = document.getElementById('editBtn');
+  if(!panel.classList.contains('open')) { panel.classList.add('open'); btn.classList.add('active'); }
+  panel.scrollIntoView({behavior:'smooth', block:'start'});
+}
+function toggleAnswerPanel() {
+  var panel = document.getElementById('answerPanel');
+  var btn   = document.getElementById('answerBtn');
+  var open  = panel.classList.toggle('open');
+  btn.classList.toggle('active', open);
+  btn.textContent = open
+    ? (document.documentElement.lang === 'sw' ? '✕ Funga' : '✕ Close')
+    : '✏️ ' + (document.documentElement.lang === 'sw' ? 'Tuma Jibu' : 'Post Answer');
+  if(open) panel.scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+function openAnswerPanel() {
+  var panel = document.getElementById('answerPanel');
+  var btn   = document.getElementById('answerBtn');
+  if(!panel.classList.contains('open')) { panel.classList.add('open'); btn.classList.add('active'); }
+  panel.scrollIntoView({behavior:'smooth', block:'start'});
+}
+// If page reloaded after a successful save, keep the edit panel open
+{% if save_msg and '✅' in save_msg %}
+// Don't re-open — let the lawyer see the updated profile summary
+{% endif %}
+</script>
 {% endblock %}
